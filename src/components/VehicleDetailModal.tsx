@@ -1,3 +1,4 @@
+import { VehiclePhotosPanel } from './unidad/VehiclePhotosPanel';
 import React, { useState } from 'react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { 
@@ -115,8 +116,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             </button>
           </div>
 
-          {/* Cuerpo del Modal scrollable (Sin fotos, limpio y ordenado) */}
+          {/* Cuerpo del Modal scrollable */}
           <div className="p-6 overflow-y-auto space-y-6">
+            {/* Fotos: de la web o, si no tiene, del peritaje del CRM */}
+            <VehiclePhotosPanel vehicle={vehicle} />
             
             {/* Banner de Estado y Precio */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">

@@ -13,6 +13,7 @@ export const VehiclePhoto: React.FC<{ vehicle: Vehicle; className?: string; roun
 }) => {
   const src = vehicle.fotoPrincipal || vehicle.fotos?.[0];
   const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => setFailed(false), [src]);
   const show = Boolean(src) && !failed;
   return (
     <div className={`relative overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 ${rounded} ${className}`}>
@@ -25,7 +26,16 @@ export const VehiclePhoto: React.FC<{ vehicle: Vehicle; className?: string; roun
           onError={() => setFailed(true)}
           className="absolute inset-0 w-full h-full object-cover"
         />
-      ) : (
+      ) : null}
+      {show && vehicle.origenFotos === 'peritaje' ? (
+        <span
+          className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-slate-900/70 text-white text-[10.5px] font-semibold tracking-wide pointer-events-none"
+          title={`Foto del peritaje del CRM (patente ${vehicle.peritaje?.patente || ''}). La unidad todavía no tiene fotos en la web.`}
+        >
+          PERITAJE
+        </span>
+      ) : null}
+      {show ? null : (
         <div className="absolute inset-0 flex items-end justify-center pb-3">
           <svg viewBox="0 0 320 120" className="w-[62%] max-w-[220px] text-slate-300" role="img" aria-label="Unidad sin foto en la web todavía">
             <path

@@ -26,6 +26,7 @@ import { appEvents } from './services/appEvents';
 import { usePersistentState } from './hooks/usePersistentState';
 import { getBudgetAlerts } from './utils/budgetAlerts';
 import { webCatalogService, mergeWebCatalog } from './services/webCatalogService';
+import { peritajeService, mergePeritajes } from './services/peritajeService';
 
 // Secciones pesadas: se cargan recién cuando se abren (la app inicia más rápido, sobre todo en el celular)
 const HomeView = lazy(() => import('./components/inicio/HomeView').then((m) => ({ default: m.HomeView })));
@@ -99,7 +100,15 @@ export default function App() {
       clearInterval(t);
     };
   }, []);
-  const vehicles = useMemo(() => mergeWebCatalog(rawVehicles, webCatalog), [rawVehicles, webCatalog]);
+  // Fotos de peritaje (CRM): se usan cuando la unidad no tiene fotos en la web
+  const [peritajes, setPeritajes] = useState(() => peritajeService.getAll());
+  const [peritajeLinks, setPeritajeLinks] = useState(() => peritajeService.getLinks());
+  useEffect(() => peritajeService.subscribe(setPeritajes), []);
+  useEffect(() => peritajeService.subscribeLinks(setPeritajeLinks), []);
+  const vehicles = useMemo(
+    () => mergePeritajes(mergeWebCatalog(rawVehicles, webCatalog), peritajes, peritajeLinks),
+    [rawVehicles, webCatalog, peritajes, peritajeLinks]
+  );
   const [currentTab, setCurrentTab] = useState<NavTab>(tabFromHash);
   const [filters, setFilters] = useState<StockFilters>(DEFAULT_FILTERS);
   // Ventana de unidad: Ficha → Cotización → Presupuesto → Boleto

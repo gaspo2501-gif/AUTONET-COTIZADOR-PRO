@@ -276,8 +276,9 @@ export const applyStockFilters = (
     }
 
     // Fotos web Autonet
-    if (filters.fotosAutonet === 'con_fotos' && (!v.fotos || v.fotos.length === 0)) return false;
-    if (filters.fotosAutonet === 'sin_fotos' && v.fotos && v.fotos.length > 0) return false;
+    const fotosWeb = Boolean(v.fotos && v.fotos.length > 0 && v.origenFotos !== 'peritaje');
+    if (filters.fotosAutonet === 'con_fotos' && !fotosWeb) return false;
+    if (filters.fotosAutonet === 'sin_fotos' && fotosWeb) return false;
 
     // Unidades críticas
     if (filters.criticas && !isCriticalVehicle(v)) return false;

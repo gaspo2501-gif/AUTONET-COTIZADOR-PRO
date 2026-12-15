@@ -10,6 +10,7 @@ import { SyncStatus } from '../../services/firestoreService';
 import { SyncPill } from '../layout/AppShell';
 import { FinancingEntitiesEditor } from '../consultas/FinancingEntitiesEditor';
 import { MessageTemplatesEditor } from '../consultas/MessageTemplatesEditor';
+import { PeritajePhotosCard } from './PeritajePhotosCard';
 
 interface SettingsViewProps {
   vehicles: Vehicle[];
@@ -142,6 +143,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ vehicles, user, sync
           </button>
         </div>
       </Card>
+
+      <PeritajePhotosCard vehicles={vehicles} onToast={onToast} />
 
       <FinancingEntitiesEditor onToast={onToast} />
       <MessageTemplatesEditor sampleVehicle={vehicles.find((v) => v.estado === 'Disponible')} onToast={onToast} />

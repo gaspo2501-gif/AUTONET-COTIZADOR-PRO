@@ -24,6 +24,10 @@ export interface Vehicle {
   observaciones: string;
   fotos: string[];
   fotoPrincipal: string;
+  /** De dónde salen las fotos que se muestran: la web de Autonet (por defecto) o el peritaje del CRM */
+  origenFotos?: 'web' | 'peritaje';
+  /** Peritaje del CRM relacionado (se calcula al mostrar; no viene del PDF) */
+  peritaje?: { patente: string; tipo: 'exacta' | 'aproximada' | 'manual'; peritajeId: string; fecha?: string };
   urlAutonetOriginal?: string;
   fechaActualizacion: string; // ISO string
   fechaIncorporacion: string; // ISO string
