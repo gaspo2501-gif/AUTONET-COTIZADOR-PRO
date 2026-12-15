@@ -26,7 +26,7 @@ import { appEvents } from './services/appEvents';
 import { usePersistentState } from './hooks/usePersistentState';
 import { getBudgetAlerts } from './utils/budgetAlerts';
 import { webCatalogService, mergeWebCatalog } from './services/webCatalogService';
-import { peritajeService, mergePeritajes } from './services/peritajeService';
+import { peritajeService, mergePeritajes, PERITAJE_REMINDER_DAYS } from './services/peritajeService';
 
 // Secciones pesadas: se cargan recién cuando se abren (la app inicia más rápido, sobre todo en el celular)
 const HomeView = lazy(() => import('./components/inicio/HomeView').then((m) => ({ default: m.HomeView })));
@@ -105,6 +105,9 @@ export default function App() {
   const [peritajeLinks, setPeritajeLinks] = useState(() => peritajeService.getLinks());
   useEffect(() => peritajeService.subscribe(setPeritajes), []);
   useEffect(() => peritajeService.subscribeLinks(setPeritajeLinks), []);
+  // Recordatorio semanal: pedirle a Claude el archivo de peritajes actualizado
+  const peritajeDays = useMemo(() => peritajeService.daysSinceImport(), [peritajes]);
+  const peritajeReminder = peritajeDays === null || peritajeDays >= PERITAJE_REMINDER_DAYS;
   const vehicles = useMemo(
     () => mergePeritajes(mergeWebCatalog(rawVehicles, webCatalog), peritajes, peritajeLinks),
     [rawVehicles, webCatalog, peritajes, peritajeLinks]
@@ -365,7 +368,7 @@ export default function App() {
         <AppShell
           currentTab={currentTab}
           onSelectTab={navigate}
-          badges={{ inicio: budgetAlertCount || undefined, stock: stockCounts.disponible, ventas: mySalesThisMonth || undefined, presupuestos: budgetAlertCount || undefined }}
+          badges={{ inicio: budgetAlertCount + (peritajeReminder ? 1 : 0) || undefined, stock: stockCounts.disponible, ventas: mySalesThisMonth || undefined, presupuestos: budgetAlertCount || undefined }}
           syncStatus={syncStatus}
           user={currentUser}
           onLoginClick={() => setShowLoginModal(true)}
@@ -409,6 +412,7 @@ export default function App() {
                   onOpenSale={handleOpenMarkAsSold}
                   onShowCriticals={showCriticals}
                   onUpdateStock={() => navigate('actualizar')}
+                  peritajeReminder={peritajeReminder ? { days: peritajeDays, onGo: () => navigate('ajustes') } : null}
                   onGoSales={() => {
                     setSalesTab('ventas');
                     navigate('ventas');

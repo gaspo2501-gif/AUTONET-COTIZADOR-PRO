@@ -1,5 +1,6 @@
 import React from 'react';
-import { Camera, Upload } from 'lucide-react';
+import { Camera, Upload, ClipboardCopy } from 'lucide-react';
+import { normalizePatent } from '../../utils/vehicleIdentity';
 import { Vehicle } from '../../types/stock';
 import { peritajeService } from '../../services/peritajeService';
 import { isActiveVehicle } from '../../utils/stockSelectors';
@@ -18,6 +19,27 @@ export const PeritajePhotosCard: React.FC<{ vehicles: Vehicle[]; onToast: (t: st
     const aprox = peri.filter((v) => v.peritaje?.tipo === 'aproximada').length;
     return { activos: activos.length, web, peritaje: peri.length, aprox, sinFoto: activos.length - web - peri.length };
   }, [vehicles]);
+
+  // Pedido para Claude: patentes del stock que usan fotos de peritaje (para completarles TODAS las fotos)
+  // y las que siguen sin ninguna foto (para buscarles el peritaje).
+  const copyRequest = async () => {
+    const activos = vehicles.filter(isActiveVehicle);
+    const conPeritaje = activos.filter((v) => v.origenFotos === 'peritaje' && v.peritaje).map((v) => v.peritaje!.patente);
+    const sinFoto = activos.filter((v) => !v.fotoPrincipal && !v.fotos?.length).map((v) => `${normalizePatent(v.patente)} (${v.marca} ${v.modelo} ${v.anio})`);
+    const text = [
+      'Actualizá el archivo de peritajes del cotizador.',
+      conPeritaje.length ? `Completá todas las fotos de estos peritajes: ${[...new Set(conPeritaje)].join(', ')}.` : '',
+      sinFoto.length ? `Buscá el peritaje de estas unidades sin foto: ${sinFoto.join(', ')}.` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      onToast('Pedido copiado: pegalo en el chat con Claude.', 'success');
+    } catch {
+      window.prompt('Copiá este texto y pegalo en el chat con Claude:', text);
+    }
+  };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -42,7 +64,7 @@ export const PeritajePhotosCard: React.FC<{ vehicles: Vehicle[]; onToast: (t: st
         Fotos de peritaje
       </h2>
       <p className="text-[13px] text-slate-500 mt-0.5 mb-4">
-        Si una unidad no tiene fotos en la web, se muestran las del peritaje del CRM. Se relacionan solas por patente cada vez que cargás una lista nueva, aunque la patente tenga un error de tipeo (se avisa en la ficha).
+        Si una unidad no tiene fotos en la web, se muestran las del peritaje del CRM. Se relacionan solas por patente cada vez que cargás una lista nueva, aunque la patente tenga un error de tipeo (se avisa en la ficha). Para actualizarlas, copiá el pedido, pegáselo a Claude e importá el archivo que te pasa. El cotizador te lo recuerda cada semana.
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         <Stat label="En stock con foto web" value={stats.web} />
@@ -52,6 +74,9 @@ export const PeritajePhotosCard: React.FC<{ vehicles: Vehicle[]; onToast: (t: st
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="text-[13px] text-slate-600 flex-1 min-w-[200px]">{last ? `Última importación: ${fmt(last)}` : 'Todavía no importaste peritajes.'}</div>
+        <button type="button" id="btn-copy-peritaje-request" onClick={copyRequest} className="btn btn-secondary" title="Copia un mensaje para pedirle a Claude el archivo actualizado">
+          <ClipboardCopy className="w-4 h-4" /> Copiar pedido para Claude
+        </button>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
         <button type="button" id="btn-import-peritajes" onClick={() => fileRef.current?.click()} className="btn btn-secondary">
           <Upload className="w-4 h-4" /> Importar archivo de peritajes

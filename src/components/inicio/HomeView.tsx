@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Car, Handshake, CheckCircle2, DollarSign, BarChart3, PieChart, Clock, ArrowRight, Gauge, Fuel, Cog, FileUp, Receipt, FileText, UserCheck, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, Car, Handshake, CheckCircle2, DollarSign, BarChart3, PieChart, Clock, ArrowRight, Gauge, Fuel, Cog, FileUp, Receipt, FileText, UserCheck, ArrowUp, ArrowDown, Camera } from 'lucide-react';
 import { Vehicle, UpdateHistoryRecord } from '../../types/stock';
 import { CommercialBudget } from '../../services/quoteService';
 import { stockService } from '../../services/stockService';
@@ -22,6 +22,8 @@ interface HomeViewProps {
   onShowCriticals: () => void;
   onUpdateStock: () => void;
   onGoSales: () => void;
+  /** Aviso semanal para actualizar las fotos de peritaje */
+  peritajeReminder?: { days: number | null; onGo: () => void } | null;
 }
 
 type Range = '7d' | '30d' | '3m' | '12m';
@@ -37,7 +39,7 @@ const moneyShort = (n: number) =>
   n >= 1_000_000 ? `$ ${(n / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : formatCurrency(n);
 
 /** PANEL DE CONTROL: indicadores reales, evolución, estado del stock, actividad y pendientes. */
-export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch, onOpenVehicle, onOpenSale, onShowCriticals, onUpdateStock, onGoSales }) => {
+export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch, onOpenVehicle, onOpenSale, onShowCriticals, onUpdateStock, onGoSales, peritajeReminder }) => {
   const [q, setQ] = React.useState('');
   const [range, setRange] = React.useState<Range>('30d');
   const [history, setHistory] = React.useState<UpdateHistoryRecord[]>(() => stockService.getUpdateHistory());
@@ -198,7 +200,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch,
       ]
     : [];
 
-  const pending = alerts.length + toInvoice.length;
+  const pending = alerts.length + toInvoice.length + (peritajeReminder ? 1 : 0);
 
   return (
     <div className="space-y-6">
@@ -248,6 +250,24 @@ export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch,
           className="flex-1 bg-transparent outline-none text-[15px] text-slate-900 placeholder:text-slate-500"
         />
       </form>
+
+      {peritajeReminder && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center gap-3">
+          <Camera className="w-5 h-5 text-amber-700 shrink-0" />
+          <div className="flex-1 min-w-[220px]">
+            <div className="text-[14px] font-bold text-slate-900">Actualizá las fotos de peritaje</div>
+            <div className="text-[13px] text-slate-600">
+              {peritajeReminder.days === null
+                ? 'Todavía no importaste el archivo de peritajes.'
+                : `La última importación fue hace ${peritajeReminder.days} días.`}{' '}
+              Pedile a Claude el archivo nuevo y cargalo en Configuración › Fotos de peritaje.
+            </div>
+          </div>
+          <button type="button" id="btn-recordatorio-peritajes" onClick={peritajeReminder.onGo} className="btn btn-secondary">
+            Ir a Configuración
+          </button>
+        </div>
+      )}
 
       {/* ===== INDICADORES ===== */}
       <section aria-label="Indicadores" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

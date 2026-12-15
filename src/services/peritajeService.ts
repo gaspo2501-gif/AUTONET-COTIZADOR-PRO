@@ -52,6 +52,8 @@ export interface PeritajeMatch {
 interface PeritajeChunk {
   id: string;
   items: PeritajeRecord[];
+  /** Solo en el documento "meta": fecha de la última importación (sincronizada entre PC y celular) */
+  importedAt?: string;
   updatedAt?: string;
   deleted?: boolean;
 }
@@ -72,6 +74,10 @@ export const peritajePhotoUrl = (id: string, w = 1200, h = 600) => `${IMG_BASE}$
 /** Vínculo especial: "esta unidad no tiene peritaje" (descarta una coincidencia aproximada equivocada). */
 export const NO_PERITAJE = '-';
 
+const META_ID = 'meta';
+/** Cada cuántos días el cotizador recuerda pedir el archivo de peritajes actualizado */
+export const PERITAJE_REMINDER_DAYS = 7;
+
 const LAST_IMPORT_KEY = 'autonet_peritajes_last_import_v1';
 
 export const peritajeService = {
@@ -89,11 +95,21 @@ export const peritajeService = {
   },
 
   lastImport(): string | null {
+    const meta = store.getAll().find((c) => c.id === META_ID);
+    if (meta?.importedAt) return meta.importedAt;
     try {
       return localStorage.getItem(LAST_IMPORT_KEY);
     } catch {
       return null;
     }
+  },
+
+  /** Días desde la última importación (null si nunca se importó). */
+  daysSinceImport(now = Date.now()): number | null {
+    const last = this.lastImport();
+    if (!last) return null;
+    const t = Date.parse(last);
+    return Number.isFinite(t) ? Math.floor((now - t) / 86_400_000) : null;
   },
 
   /**
@@ -132,8 +148,10 @@ export const peritajeService = {
       }
       store.upsertMany([...touched].map((cid) => ({ id: cid, items: [...chunks.get(cid)!.values()] })));
     }
+    const importedAt = new Date().toISOString();
+    store.upsert({ id: META_ID, items: [], importedAt });
     try {
-      localStorage.setItem(LAST_IMPORT_KEY, new Date().toISOString());
+      localStorage.setItem(LAST_IMPORT_KEY, importedAt);
     } catch {
       /* sin almacenamiento */
     }
