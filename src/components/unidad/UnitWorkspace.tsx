@@ -8,14 +8,16 @@ import { VehicleDetailModal } from '../VehicleDetailModal';
 import { VehicleQuoteModal } from '../VehicleQuoteModal';
 import { BudgetModal } from '../BudgetModal';
 import { BoletoModal } from '../boleto/BoletoModal';
+import { ProformaPanel } from './ProformaPanel';
 
-export type UnitStep = 'ficha' | 'cotizacion' | 'presupuesto' | 'boleto';
+export type UnitStep = 'ficha' | 'cotizacion' | 'presupuesto' | 'boleto' | 'proforma';
 
 const STEPS: { key: UnitStep; label: string }[] = [
   { key: 'ficha', label: 'Ficha' },
   { key: 'cotizacion', label: 'Cotización' },
   { key: 'presupuesto', label: 'Presupuesto' },
   { key: 'boleto', label: 'Boleto' },
+  { key: 'proforma', label: 'Proforma BPN' },
 ];
 
 interface UnitWorkspaceProps {
@@ -68,7 +70,7 @@ export const UnitWorkspace: React.FC<UnitWorkspaceProps> = ({
   React.useEffect(() => onBudgetChange(budget), [budget, onBudgetChange]);
   React.useEffect(() => () => onBudgetChange(null), [onBudgetChange]);
 
-  const enabled = (s: UnitStep) => s === 'ficha' || s === 'cotizacion' || (s === 'presupuesto' && !!budget) || s === 'boleto';
+  const enabled = (s: UnitStep) => s !== 'presupuesto' || !!budget;
   const doneIdx = STEPS.findIndex((s) => s.key === step);
 
   return (
@@ -186,6 +188,7 @@ export const UnitWorkspace: React.FC<UnitWorkspaceProps> = ({
               onClose={onClose}
             />
           )}
+          {step === 'proforma' && <ProformaPanel vehicle={vehicle} budget={budget} onToast={onToast} />}
         </div>
       </div>
     </div>

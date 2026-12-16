@@ -855,11 +855,25 @@ export const BoletoForm: React.FC<BoletoFormProps> = ({
                       valorCuota: opt.montoCuota,
                       activo: true,
                     });
+                    // Financiación combinada: suma también la segunda entidad
+                    const c = opt.combinada;
+                    if (c && c.entidad && Number(c.montoFinanciado) > 0) {
+                      if (isBankWithCosts(c.entidad) && (c.gastosOtorgamiento || c.gastosPrenda)) {
+                        onChange((prev) => ({
+                          ...prev,
+                          operacion: { ...prev.operacion, gastoCrediticio: c.gastosOtorgamiento || undefined, gastoPrenda: c.gastosPrenda || undefined },
+                        }));
+                      }
+                      handleAddFinancing({ entidad: c.entidad, montoFinanciado: Number(c.montoFinanciado), cuotas: c.cuotas, valorCuota: c.montoCuota, activo: true });
+                    }
                   }}
                   className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-900 hover:bg-indigo-100/60 text-[11px] font-semibold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3 text-indigo-600" />
-                  <span>{opt.entidad} ({opt.cuotas}x ${new Intl.NumberFormat('es-AR').format(opt.montoCuota)})</span>
+                  <span>
+                    {opt.entidad} ({opt.cuotas}x ${new Intl.NumberFormat('es-AR').format(opt.montoCuota)})
+                    {opt.combinada?.entidad && Number(opt.combinada.montoFinanciado) > 0 ? ` + ${opt.combinada.entidad}` : ''}
+                  </span>
                 </button>
               ))}
             </div>

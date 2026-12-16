@@ -25,7 +25,10 @@ import { BoletoRecord } from './services/boletoHistoryService';
 import { appEvents } from './services/appEvents';
 import { usePersistentState } from './hooks/usePersistentState';
 import { getBudgetAlerts } from './utils/budgetAlerts';
-import { webCatalogService, mergeWebCatalog } from './services/webCatalogService';
+import { webCatalogService, mergeWebCatalog, webOnlyVehicles } from './services/webCatalogService';
+import { waitingService, findWaitingMatches } from './services/waitingService';
+import { ClientsView } from './components/clientes/ClientsView';
+import { isAvailableVehicle } from './utils/stockSelectors';
 import { peritajeService, mergePeritajes, PERITAJE_REMINDER_DAYS } from './services/peritajeService';
 
 // Secciones pesadas: se cargan recién cuando se abren (la app inicia más rápido, sobre todo en el celular)
@@ -59,7 +62,7 @@ const DEFAULT_FILTERS: StockFilters = {
 };
 
 // ---- Navegación por URL (#stock, #ventas…) para que funcione el botón "atrás" del celular ----
-const VALID_TABS: NavTab[] = ['inicio', 'stock', 'presupuestos', 'ventas', 'comisiones', 'publicidad', 'ajustes', 'actualizar'];
+const VALID_TABS: NavTab[] = ['inicio', 'stock', 'presupuestos', 'clientes', 'ventas', 'comisiones', 'publicidad', 'ajustes', 'actualizar'];
 // Direcciones de la versión anterior que siguen funcionando
 const OLD_HASHES: Record<string, NavTab> = { cotizaciones: 'presupuestos', boletos: 'ventas', historial: 'actualizar', configuracion: 'ajustes' };
 const tabFromHash = (): NavTab => {
@@ -105,12 +108,22 @@ export default function App() {
   const [peritajeLinks, setPeritajeLinks] = useState(() => peritajeService.getLinks());
   useEffect(() => peritajeService.subscribe(setPeritajes), []);
   useEffect(() => peritajeService.subscribeLinks(setPeritajeLinks), []);
+  // Clientes en espera: unidades que entraron (PDF o web) y le sirven a alguien
+  const [waitingSearches, setWaitingSearches] = useState(() => waitingService.getAll());
+  const [clientesTab, setClientesTab] = useState<'clientes' | 'espera'>('clientes');
+  useEffect(() => waitingService.subscribe(setWaitingSearches), []);
+
   // Recordatorio semanal: pedirle a Claude el archivo de peritajes actualizado
   const peritajeDays = useMemo(() => peritajeService.daysSinceImport(), [peritajes]);
   const peritajeReminder = peritajeDays === null || peritajeDays >= PERITAJE_REMINDER_DAYS;
   const vehicles = useMemo(
     () => mergePeritajes(mergeWebCatalog(rawVehicles, webCatalog), peritajes, peritajeLinks),
     [rawVehicles, webCatalog, peritajes, peritajeLinks]
+  );
+  const webOnly = useMemo(() => webOnlyVehicles(vehicles, webCatalog), [vehicles, webCatalog]);
+  const waitingNews = useMemo(
+    () => findWaitingMatches(waitingSearches, [...vehicles.filter(isAvailableVehicle), ...webOnly]).filter((m) => m.nueva),
+    [waitingSearches, vehicles, webOnly]
   );
   const [currentTab, setCurrentTab] = useState<NavTab>(tabFromHash);
   const [filters, setFilters] = useState<StockFilters>(DEFAULT_FILTERS);
@@ -368,7 +381,7 @@ export default function App() {
         <AppShell
           currentTab={currentTab}
           onSelectTab={navigate}
-          badges={{ inicio: budgetAlertCount + (peritajeReminder ? 1 : 0) || undefined, stock: stockCounts.disponible, ventas: mySalesThisMonth || undefined, presupuestos: budgetAlertCount || undefined }}
+          badges={{ inicio: budgetAlertCount + (peritajeReminder ? 1 : 0) + new Set(waitingNews.map((m) => m.search.id)).size || undefined, clientes: new Set(waitingNews.map((m) => m.search.id)).size || undefined, stock: stockCounts.disponible, ventas: mySalesThisMonth || undefined, presupuestos: budgetAlertCount || undefined }}
           syncStatus={syncStatus}
           user={currentUser}
           onLoginClick={() => setShowLoginModal(true)}
@@ -413,6 +426,11 @@ export default function App() {
                   onShowCriticals={showCriticals}
                   onUpdateStock={() => navigate('actualizar')}
                   peritajeReminder={peritajeReminder ? { days: peritajeDays, onGo: () => navigate('ajustes') } : null}
+                  waitingNews={waitingNews}
+                  onGoWaiting={() => {
+                    setClientesTab('espera');
+                    navigate('clientes');
+                  }}
                   onGoSales={() => {
                     setSalesTab('ventas');
                     navigate('ventas');
@@ -450,6 +468,17 @@ export default function App() {
                 />
               )}
 
+              {currentTab === 'clientes' && (
+                <ClientsView
+                  initialTab={clientesTab}
+                  vehicles={vehicles}
+                  webOnly={webOnly}
+                  budgets={budgets}
+                  onOpenVehicle={openUnit}
+                  onOpenBudget={setActiveBudget}
+                  onToast={showToast}
+                />
+              )}
               {currentTab === 'publicidad' && <StoriesView vehicles={vehicles} webCatalog={webCatalog} onToast={showToast} />}
 
               {currentTab === 'actualizar' && (

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Car,
+  Users,
   UserCheck,
   BadgePercent,
   FileText,
@@ -29,7 +30,7 @@ import { ADVISOR_INFO } from '../../constants/advisor';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useModalBehavior } from '../../hooks/useModalBehavior';
 
-export type NavTab = 'inicio' | 'stock' | 'presupuestos' | 'ventas' | 'comisiones' | 'publicidad' | 'ajustes' | 'actualizar';
+export type NavTab = 'inicio' | 'stock' | 'presupuestos' | 'clientes' | 'ventas' | 'comisiones' | 'publicidad' | 'ajustes' | 'actualizar';
 
 interface NavItem {
   key: NavTab;
@@ -45,6 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'inicio', label: 'Inicio', icon: Home, group: 'principal', bottom: true },
   { key: 'stock', label: 'Stock', icon: Car, group: 'principal', bottom: true },
   { key: 'presupuestos', label: 'Cotizaciones', shortLabel: 'Cotiz.', icon: FileText, group: 'principal', bottom: true },
+  { key: 'clientes', label: 'Clientes', icon: Users, group: 'principal' },
   { key: 'ventas', label: 'Ventas', icon: UserCheck, group: 'principal', bottom: true },
   { key: 'comisiones', label: 'Comisiones', icon: BadgePercent, group: 'otros' },
   { key: 'publicidad', label: 'Publicidad', icon: Megaphone, group: 'otros' },
@@ -55,6 +57,7 @@ export const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
   inicio: { title: 'Panel de Control', subtitle: 'Resumen de tu trabajo en un vistazo' },
   stock: { title: 'Stock de usados', subtitle: 'Unidades de Autonet: encontrá, cotizá y marcá su estado' },
   presupuestos: { title: 'Cotizaciones y presupuestos', subtitle: 'Lo que enviaste a cada cliente y a quién retomar' },
+  clientes: { title: 'Clientes', subtitle: 'Todo lo de cada cliente en un lugar y los que esperan una unidad' },
   ventas: { title: 'Ventas', subtitle: 'Mis ventas, boletos del mes y vendidas por otros' },
   comisiones: { title: 'Comisiones', subtitle: 'Liquidación mensual y premios' },
   publicidad: { title: 'Publicidad', subtitle: 'Historias para Instagram y WhatsApp' },

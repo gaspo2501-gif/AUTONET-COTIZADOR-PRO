@@ -1,5 +1,7 @@
 import React from 'react';
-import { Search, Car, Handshake, CheckCircle2, DollarSign, BarChart3, PieChart, Clock, ArrowRight, Gauge, Fuel, Cog, FileUp, Receipt, FileText, UserCheck, ArrowUp, ArrowDown, Camera } from 'lucide-react';
+import { Search, Car, Handshake, CheckCircle2, DollarSign, BarChart3, PieChart, Clock, ArrowRight, Gauge, Fuel, Cog, FileUp, Receipt, FileText, UserCheck, ArrowUp, ArrowDown, Camera, Hourglass } from 'lucide-react';
+import { WaitingMatch } from '../../services/waitingService';
+import { WaitingMatchRow } from '../clientes/ClientsView';
 import { Vehicle, UpdateHistoryRecord } from '../../types/stock';
 import { CommercialBudget } from '../../services/quoteService';
 import { stockService } from '../../services/stockService';
@@ -24,6 +26,9 @@ interface HomeViewProps {
   onGoSales: () => void;
   /** Aviso semanal para actualizar las fotos de peritaje */
   peritajeReminder?: { days: number | null; onGo: () => void } | null;
+  /** Unidades que entraron y le sirven a un cliente en espera */
+  waitingNews?: WaitingMatch[];
+  onGoWaiting?: () => void;
 }
 
 type Range = '7d' | '30d' | '3m' | '12m';
@@ -39,7 +44,7 @@ const moneyShort = (n: number) =>
   n >= 1_000_000 ? `$ ${(n / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : formatCurrency(n);
 
 /** PANEL DE CONTROL: indicadores reales, evolución, estado del stock, actividad y pendientes. */
-export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch, onOpenVehicle, onOpenSale, onShowCriticals, onUpdateStock, onGoSales, peritajeReminder }) => {
+export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch, onOpenVehicle, onOpenSale, onShowCriticals, onUpdateStock, onGoSales, peritajeReminder, waitingNews = [], onGoWaiting }) => {
   const [q, setQ] = React.useState('');
   const [range, setRange] = React.useState<Range>('30d');
   const [history, setHistory] = React.useState<UpdateHistoryRecord[]>(() => stockService.getUpdateHistory());
@@ -200,7 +205,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch,
       ]
     : [];
 
-  const pending = alerts.length + toInvoice.length + (peritajeReminder ? 1 : 0);
+  const waitingGroups = React.useMemo(() => {
+    const m = new Map<string, { search: WaitingMatch['search']; items: WaitingMatch[] }>();
+    waitingNews.forEach((w) => {
+      if (!m.has(w.search.id)) m.set(w.search.id, { search: w.search, items: [] });
+      m.get(w.search.id)!.items.push(w);
+    });
+    return [...m.values()];
+  }, [waitingNews]);
+  const pending = alerts.length + toInvoice.length + (peritajeReminder ? 1 : 0) + waitingGroups.length;
 
   return (
     <div className="space-y-6">
@@ -250,6 +263,43 @@ export const HomeView: React.FC<HomeViewProps> = ({ vehicles, budgets, onSearch,
           className="flex-1 bg-transparent outline-none text-[15px] text-slate-900 placeholder:text-slate-500"
         />
       </form>
+
+      {waitingGroups.length > 0 && (
+        <section className="autonet-card p-4 sm:p-5 border-emerald-200">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-[15px] font-bold text-slate-900 inline-flex items-center gap-2">
+              <Hourglass className="w-4 h-4 text-emerald-600" />
+              {waitingGroups.length === 1
+                ? `Entró ${waitingGroups[0].items.length === 1 ? 'una unidad' : `${waitingGroups[0].items.length} unidades`} para ${waitingGroups[0].search.nombre}`
+                : `Entraron unidades para ${waitingGroups.length} clientes que las esperaban`}
+            </h2>
+            {onGoWaiting && (
+              <button type="button" onClick={onGoWaiting} className="text-[12.5px] font-semibold text-blue-600 hover:underline shrink-0">
+                Ver clientes en espera
+              </button>
+            )}
+          </div>
+          <div className="space-y-3">
+            {waitingGroups.slice(0, 4).map((g) => (
+              <div key={g.search.id}>
+                <div className="text-[12.5px] text-slate-600 mb-1">
+                  Para <b className="text-slate-900">{g.search.nombre}</b> (busca {g.search.busca})
+                </div>
+                <div className="space-y-1.5">
+                  {g.items.slice(0, 2).map((m) => (
+                    <WaitingMatchRow key={m.vehicle.patente} search={m.search} vehicle={m.vehicle} nueva onOpenVehicle={onOpenVehicle} />
+                  ))}
+                </div>
+                {g.items.length > 2 && onGoWaiting && (
+                  <button type="button" onClick={onGoWaiting} className="mt-1 text-[12px] font-semibold text-blue-600 hover:underline">
+                    + {g.items.length - 2} más para {g.search.nombre.split(' ')[0]}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {peritajeReminder && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center gap-3">

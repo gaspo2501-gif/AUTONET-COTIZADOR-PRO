@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileText, Search, Plus, Copy, Check, Eye, Calculator, Trash2, MessageCircle, Clock, User, Phone, AlertTriangle, X, BellRing, TrendingDown, Sparkles } from 'lucide-react';
-import { CommercialBudget, quoteService, BudgetFollowUpStatus, hasTradeIn, tradeInLabel } from '../../services/quoteService';
+import { CommercialBudget, quoteService, BudgetFollowUpStatus, hasTradeIn, tradeInLabel, optionLabel, optionCapital } from '../../services/quoteService';
 import { getBudgetAlerts, todayISO } from '../../utils/budgetAlerts';
 import { Vehicle } from '../../types/stock';
 import { formatCurrency } from '../../utils/formatters';
@@ -326,10 +326,10 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({ vehicles, onOpenBudget
                               .filter((o) => o.entregaMinima !== undefined)
                               .map((o) => (
                                 <span key={o.id} className="inline-flex items-center gap-1.5 text-[11.5px] px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
-                                  <span className="font-bold text-slate-700">{o.entidad}</span>
+                                  <span className="font-bold text-slate-700">{optionLabel(o)}</span>
                                   <span className="text-slate-500">entrega</span>
                                   <span className="font-extrabold tabular text-slate-900">{formatCurrency(o.entregaMinima || 0)}</span>
-                                  <span className="text-slate-400">· financia {formatCurrency(o.montoFinanciado || 0)}</span>
+                                  <span className="text-slate-400">· financia {formatCurrency(optionCapital(o))}</span>
                                 </span>
                               ))}
                           </div>

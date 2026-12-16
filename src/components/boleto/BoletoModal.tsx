@@ -106,6 +106,17 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
           valorCuota: opt.montoCuota,
           activo: idx === 0,
         });
+        // Financiación combinada: la segunda entidad entra como otra línea, activa junto con la primera
+        if (opt.combinada && opt.combinada.entidad && Number(opt.combinada.montoFinanciado) > 0) {
+          initialFinanciaciones.push({
+            id: `${opt.id || `fin-init-${idx}`}-comb`,
+            entidad: opt.combinada.entidad,
+            montoFinanciado: Number(opt.combinada.montoFinanciado),
+            cuotas: opt.combinada.cuotas,
+            valorCuota: opt.combinada.montoCuota,
+            activo: idx === 0,
+          });
+        }
       });
     } else if (budget?.opcionSeleccionada) {
       initialFinanciaciones.push({
@@ -123,7 +134,13 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
     // Gastos de gestoría (solo BBVA / Santander / Galicia): se toman de la alternativa activa
     const allOptions = financingAlternatives.length ? financingAlternatives : budget?.financiacion?.opciones || [];
     const activeOpt = allOptions.find((o) => initialFinanciaciones.some((f) => f.activo && f.id === o.id)) || (financingAlternatives.length ? allOptions[0] : undefined);
-    const bankCosts = activeOpt && isBankWithCosts(activeOpt.entidad) ? activeOpt : undefined;
+    // En una combinada, los gastos de gestoría son los de la parte que es banco con gastos (Galicia/Santander/BBVA)
+    const bankCosts =
+      activeOpt && isBankWithCosts(activeOpt.entidad)
+        ? activeOpt
+        : activeOpt?.combinada && isBankWithCosts(activeOpt.combinada.entidad)
+          ? { ...activeOpt, ...activeOpt.combinada }
+          : undefined;
     const toma = budget?.tomaUsado;
     const llevaFinanc = initialFinanciaciones.some((f) => f.activo);
 
