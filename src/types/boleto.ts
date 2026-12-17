@@ -136,6 +136,19 @@ export interface BoletoData {
   observaciones?: string;
   uif?: BoletoUifData;
   venta?: BoletoVentaData;
+  /**
+   * Crédito a nombre de OTRA persona (ej. él saca el crédito y la unidad va a nombre de su pareja).
+   * `cliente` es el titular de la unidad; `solicitante` es quien saca el crédito.
+   * Se arman dos boletos (uno por cada uno) y la nota de cesión de fondos que firma el solicitante.
+   */
+  titularDistinto?: BoletoTitularDistinto;
+}
+
+export interface BoletoTitularDistinto {
+  activo: boolean;
+  solicitante: BoletoCliente;
+  /** Monto que transfiere el solicitante y se imputa a la operación del titular */
+  montoCesion?: number;
 }
 
 export interface BoletoPaymentRowMap {

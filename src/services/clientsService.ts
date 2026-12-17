@@ -109,6 +109,21 @@ export function buildClients(budgets: CommercialBudget[], boletos: BoletoRecord[
         boleto: b,
       }
     );
+    // Crédito a nombre de otra persona: el solicitante también tiene su ficha
+    const sol = b.data?.titularDistinto?.activo ? b.data.titularDistinto.solicitante : undefined;
+    if (sol?.nombreCompleto) {
+      upsert(
+        { nombre: sol.nombreCompleto, telefono: sol.telefono, dni: sol.dni, domicilio: sol.direccion, localidad: sol.localidad, email: sol.email },
+        {
+          kind: 'boleto',
+          fecha: b.createdAt,
+          titulo: `Boleto (crédito a su nombre) · ${b.vehiculo.marca} ${b.vehiculo.modelo} ${b.vehiculo.anio}`,
+          detalle: `La unidad va a nombre de ${cl?.nombreCompleto || b.clienteNombre}`,
+          patente: b.vehiculo.patente,
+          boleto: b,
+        }
+      );
+    }
   }
   // Ventas propias registradas en la unidad
   for (const v of vehicles) {

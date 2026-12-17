@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   Info
 } from 'lucide-react';
-import { BoletoData, BoletoCompanyKey, BoletoFinancingEntry } from '../../types/boleto';
+import { BoletoData, BoletoCompanyKey, BoletoFinancingEntry, BoletoCliente } from '../../types/boleto';
+import { TitularDistintoSection } from './TitularDistintoSection';
 import { FinancingOption } from '../../services/quoteService';
 import { financingService } from '../../services/financingService';
 import { isBankWithCosts, hasCredinet, isPrendario } from '../../services/boletoPdfService';
@@ -304,246 +305,11 @@ export const BoletoForm: React.FC<BoletoFormProps> = ({
         </div>
       </div>
 
-      {/* 2. SECCIÓN DATOS DEL CLIENTE */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
-          <div className="flex items-center gap-2 text-slate-900 font-bold">
-            <User className="w-4 h-4 text-blue-600" />
-            <span className=" tracking-wide text-xs">1. Datos del Cliente / Comprador</span>
-          </div>
-          <span className="text-[10px] text-slate-400 font-medium">Campos mínimos obligatorios *</span>
-        </div>
+      {/* 2. SECCIÓN DATOS DEL CLIENTE (titular de la unidad) */}
+      <ClienteFields cliente={data.cliente} onField={handleClientChange} title={data.titularDistinto?.activo ? '1. Titular de la unidad (va a su nombre)' : '1. Datos del Cliente / Comprador'} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Nombre Completo / Razón Social *
-            </label>
-            <input
-              type="text"
-              value={data.cliente.nombreCompleto}
-              onChange={(e) => handleClientChange('nombreCompleto', e.target.value)}
-              placeholder="Ej. FIGUEROA DIEGO NICOLAS"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-bold text-slate-900"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              DNI (Documento) *
-            </label>
-            <input
-              type="text"
-              value={data.cliente.dni || ''}
-              onChange={(e) => handleClientChange('dni', e.target.value)}
-              placeholder="Ej. 36.852.147"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular font-bold text-slate-900"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              CUIT / CUIL
-            </label>
-            <input
-              type="text"
-              value={data.cliente.cuitCuil || ''}
-              onChange={(e) => handleClientChange('cuitCuil', e.target.value)}
-              placeholder="20-36852147-3"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Teléfono / Celular *
-            </label>
-            <input
-              type="text"
-              value={data.cliente.telefono || ''}
-              onChange={(e) => handleClientChange('telefono', e.target.value)}
-              placeholder="Ej. 299-4123456"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              value={data.cliente.email || ''}
-              onChange={(e) => handleClientChange('email', e.target.value)}
-              placeholder="cliente@ejemplo.com"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Dirección Real (Calle y N°) *
-            </label>
-            <input
-              type="text"
-              value={data.cliente.direccion || ''}
-              onChange={(e) => handleClientChange('direccion', e.target.value)}
-              placeholder="Ej. Av. Argentina 1234 Piso 2"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Localidad
-            </label>
-            <input
-              type="text"
-              value={data.cliente.localidad || ''}
-              onChange={(e) => handleClientChange('localidad', e.target.value)}
-              placeholder="Neuquén"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Provincia (Text7)
-            </label>
-            <input
-              type="text"
-              value={data.cliente.provincia || ''}
-              onChange={(e) => handleClientChange('provincia', e.target.value)}
-              placeholder="Neuquén"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Código Postal (Text8)
-            </label>
-            <input
-              type="text"
-              value={data.cliente.codigoPostal || ''}
-              onChange={(e) => handleClientChange('codigoPostal', e.target.value)}
-              placeholder="8300"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Condición ante el IVA
-            </label>
-            <select
-              value={data.cliente.condicionIVA || 'Consumidor Final'}
-              onChange={(e) => handleClientChange('condicionIVA', e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
-            >
-              <option value="Consumidor Final">Consumidor Final</option>
-              <option value="Responsable Inscripto">Responsable Inscripto</option>
-              <option value="Monotributo">Monotributo</option>
-              <option value="Exento">Exento</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Estado Civil (EstCivil)
-            </label>
-            <select
-              value={data.cliente.estadoCivil || ''}
-              onChange={(e) => handleClientChange('estadoCivil', e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
-            >
-              <option value="">SELECCIONAR...</option>
-              <option value="SOLTERO/A">SOLTERO/A</option>
-              <option value="CASADO/A">CASADO/A</option>
-              <option value="DIVORCIADO/A">DIVORCIADO/A</option>
-              <option value="VIUDO/A">VIUDO/A</option>
-              <option value="UNIÓN CONVIVENCIAL">UNIÓN CONVIVENCIAL</option>
-            </select>
-          </div>
-
-          {/* Datos del Cónyuge: Visibles EXCLUSIVAMENTE si Estado Civil es CASADO/A */}
-          {data.cliente.estadoCivil === 'CASADO/A' && (
-            <>
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                  Nombre y Apellido del Cónyuge (Conyuge)
-                </label>
-                <input
-                  type="text"
-                  value={data.cliente.conyugeNombre || ''}
-                  onChange={(e) => handleClientChange('conyugeNombre', e.target.value)}
-                  placeholder="Ej. MARÍA PÉREZ"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                  DNI del Cónyuge (Doc. Ident.)
-                </label>
-                <input
-                  type="text"
-                  value={data.cliente.conyugeDni || ''}
-                  onChange={(e) => handleClientChange('conyugeDni', e.target.value)}
-                  placeholder="Ej. 32.456.789"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Actividad o Profesión
-            </label>
-            <input
-              type="text"
-              value={data.cliente.actividad || ''}
-              onChange={(e) => handleClientChange('actividad', e.target.value)}
-              placeholder="Empleado, Comerciante"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300"
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-1">
-            <div>
-              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Nac. Día (Text4)</label>
-              <input
-                type="text"
-                value={data.cliente.nacimientoDia || ''}
-                onChange={(e) => handleClientChange('nacimientoDia', e.target.value)}
-                placeholder="15"
-                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Mes (Text5)</label>
-              <input
-                type="text"
-                value={data.cliente.nacimientoMes || ''}
-                onChange={(e) => handleClientChange('nacimientoMes', e.target.value)}
-                placeholder="05"
-                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Año (Text6)</label>
-              <input
-                type="text"
-                value={data.cliente.nacimientoAnio || ''}
-                onChange={(e) => handleClientChange('nacimientoAnio', e.target.value)}
-                placeholder="1988"
-                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* 2b. CRÉDITO A NOMBRE DE OTRA PERSONA: segundo boleto + nota de cesión de fondos */}
+      <TitularDistintoSection data={data} onChange={onChange} />
 
       {/* 3. SECCIÓN UNIDAD ADQUIRIDA */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -1141,3 +907,250 @@ export const BoletoForm: React.FC<BoletoFormProps> = ({
     </div>
   );
 };
+
+/** Datos de una persona del boleto (comprador / titular / solicitante del crédito). */
+export const ClienteFields: React.FC<{
+  cliente: BoletoCliente;
+  onField: (field: keyof BoletoCliente, value: string) => void;
+  title: string;
+}> = ({ cliente, onField, title }) => (
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+          <div className="flex items-center gap-2 text-slate-900 font-bold">
+            <User className="w-4 h-4 text-blue-600" />
+            <span className=" tracking-wide text-xs">{title}</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-medium">Campos mínimos obligatorios *</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Nombre Completo / Razón Social *
+            </label>
+            <input
+              type="text"
+              value={cliente.nombreCompleto}
+              onChange={(e) => onField('nombreCompleto', e.target.value)}
+              placeholder="Ej. FIGUEROA DIEGO NICOLAS"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-bold text-slate-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              DNI (Documento) *
+            </label>
+            <input
+              type="text"
+              value={cliente.dni || ''}
+              onChange={(e) => onField('dni', e.target.value)}
+              placeholder="Ej. 36.852.147"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular font-bold text-slate-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              CUIT / CUIL
+            </label>
+            <input
+              type="text"
+              value={cliente.cuitCuil || ''}
+              onChange={(e) => onField('cuitCuil', e.target.value)}
+              placeholder="20-36852147-3"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Teléfono / Celular *
+            </label>
+            <input
+              type="text"
+              value={cliente.telefono || ''}
+              onChange={(e) => onField('telefono', e.target.value)}
+              placeholder="Ej. 299-4123456"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              value={cliente.email || ''}
+              onChange={(e) => onField('email', e.target.value)}
+              placeholder="cliente@ejemplo.com"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Dirección Real (Calle y N°) *
+            </label>
+            <input
+              type="text"
+              value={cliente.direccion || ''}
+              onChange={(e) => onField('direccion', e.target.value)}
+              placeholder="Ej. Av. Argentina 1234 Piso 2"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Localidad
+            </label>
+            <input
+              type="text"
+              value={cliente.localidad || ''}
+              onChange={(e) => onField('localidad', e.target.value)}
+              placeholder="Neuquén"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Provincia (Text7)
+            </label>
+            <input
+              type="text"
+              value={cliente.provincia || ''}
+              onChange={(e) => onField('provincia', e.target.value)}
+              placeholder="Neuquén"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Código Postal (Text8)
+            </label>
+            <input
+              type="text"
+              value={cliente.codigoPostal || ''}
+              onChange={(e) => onField('codigoPostal', e.target.value)}
+              placeholder="8300"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Condición ante el IVA
+            </label>
+            <select
+              value={cliente.condicionIVA || 'Consumidor Final'}
+              onChange={(e) => onField('condicionIVA', e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+            >
+              <option value="Consumidor Final">Consumidor Final</option>
+              <option value="Responsable Inscripto">Responsable Inscripto</option>
+              <option value="Monotributo">Monotributo</option>
+              <option value="Exento">Exento</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Estado Civil (EstCivil)
+            </label>
+            <select
+              value={cliente.estadoCivil || ''}
+              onChange={(e) => onField('estadoCivil', e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+            >
+              <option value="">SELECCIONAR...</option>
+              <option value="SOLTERO/A">SOLTERO/A</option>
+              <option value="CASADO/A">CASADO/A</option>
+              <option value="DIVORCIADO/A">DIVORCIADO/A</option>
+              <option value="VIUDO/A">VIUDO/A</option>
+              <option value="UNIÓN CONVIVENCIAL">UNIÓN CONVIVENCIAL</option>
+            </select>
+          </div>
+
+          {/* Datos del Cónyuge: Visibles EXCLUSIVAMENTE si Estado Civil es CASADO/A */}
+          {cliente.estadoCivil === 'CASADO/A' && (
+            <>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                  Nombre y Apellido del Cónyuge (Conyuge)
+                </label>
+                <input
+                  type="text"
+                  value={cliente.conyugeNombre || ''}
+                  onChange={(e) => onField('conyugeNombre', e.target.value)}
+                  placeholder="Ej. MARÍA PÉREZ"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                  DNI del Cónyuge (Doc. Ident.)
+                </label>
+                <input
+                  type="text"
+                  value={cliente.conyugeDni || ''}
+                  onChange={(e) => onField('conyugeDni', e.target.value)}
+                  placeholder="Ej. 32.456.789"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 tabular"
+                />
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">
+              Actividad o Profesión
+            </label>
+            <input
+              type="text"
+              value={cliente.actividad || ''}
+              onChange={(e) => onField('actividad', e.target.value)}
+              placeholder="Empleado, Comerciante"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-1">
+            <div>
+              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Nac. Día (Text4)</label>
+              <input
+                type="text"
+                value={cliente.nacimientoDia || ''}
+                onChange={(e) => onField('nacimientoDia', e.target.value)}
+                placeholder="15"
+                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Mes (Text5)</label>
+              <input
+                type="text"
+                value={cliente.nacimientoMes || ''}
+                onChange={(e) => onField('nacimientoMes', e.target.value)}
+                placeholder="05"
+                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Año (Text6)</label>
+              <input
+                type="text"
+                value={cliente.nacimientoAnio || ''}
+                onChange={(e) => onField('nacimientoAnio', e.target.value)}
+                placeholder="1988"
+                className="w-full px-2 py-1.5 rounded border border-slate-300 text-center tabular text-xs"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+);

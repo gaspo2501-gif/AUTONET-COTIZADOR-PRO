@@ -30,6 +30,8 @@ import { BoletoData, BoletoCompanyKey, BoletoDiagnosticReport, BoletoFinancingEn
 import { resolveCompanyFromVehicle, BOLETO_TEMPLATES_CONFIG } from '../../config/boletoTemplates';
 import { boletoPdfService, isBankWithCosts, hasCredinet } from '../../services/boletoPdfService';
 import { uifPdfService } from '../../services/uifPdfService';
+import { buildCesionFondosPdf, mergePdfs } from '../../services/cesionFondosPdf';
+import { montoCesionSugerido } from './TitularDistintoSection';
 import { BoletoForm } from './BoletoForm';
 import { BoletoSaleSection } from './BoletoSaleSection';
 import { boletoSaleService, saleOptionsFromBoleto } from '../../services/boletoSaleService';
@@ -401,20 +403,36 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
     }
   };
 
+  /**
+   * El PDF a descargar / imprimir. Con "el crédito lo saca otra persona" activado, sale todo junto:
+   * boleto del titular + boleto del solicitante del crédito + nota de cesión de fondos.
+   */
+  const titularDistintoOn = Boolean(boletoData.titularDistinto?.activo && boletoData.titularDistinto.solicitante?.nombreCompleto?.trim());
+  const buildOutputPdf = async (): Promise<Uint8Array> => {
+    const titular = await boletoPdfService.generateBoletoPdf(companyKey!, boletoData, customTemplateBytes);
+    if (!titularDistintoOn) return titular;
+    const td = boletoData.titularDistinto!;
+    const solicitante = await boletoPdfService.generateBoletoPdf(companyKey!, { ...boletoData, cliente: td.solicitante }, customTemplateBytes);
+    const monto = td.montoCesion || montoCesionSugerido(boletoData);
+    const nota = await buildCesionFondosPdf(boletoData, BOLETO_TEMPLATES_CONFIG[companyKey!]?.displayName || String(companyKey), monto);
+    return mergePdfs([titular, solicitante, nota]);
+  };
+
   // Descarga directa del PDF oficial completado
   const handleDownloadPdf = async (): Promise<boolean> => {
     if (!companyKey) return false;
     try {
       setIsActionLoading(true);
       setActionError(null);
-      const pdfBytes = await boletoPdfService.generateBoletoPdf(companyKey, boletoData, customTemplateBytes);
+      const pdfBytes = await buildOutputPdf();
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
       const blobUrl = URL.createObjectURL(blob);
-      const fileName = boletoPdfService.getSanitizedFilename(
+      const baseName = boletoPdfService.getSanitizedFilename(
         companyKey,
         boletoData.cliente.nombreCompleto || 'CLIENTE',
         vehicle.patente || 'UNIDAD'
       );
+      const fileName = titularDistintoOn ? baseName.replace(/^BOLETO_/, 'BOLETOS_Y_CESION_') : baseName;
 
       const link = document.createElement('a');
       link.href = blobUrl;
@@ -441,7 +459,7 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
     try {
       setIsActionLoading(true);
       setActionError(null);
-      const pdfBytes = await boletoPdfService.generateBoletoPdf(companyKey, boletoData, customTemplateBytes);
+      const pdfBytes = await buildOutputPdf();
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
       const blobUrl = URL.createObjectURL(blob);
 
@@ -878,7 +896,7 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
                   ) : (
                     <Download className="w-4 h-4 text-white" />
                   )}
-                  <span>Descargar PDF</span>
+                  <span>{titularDistintoOn ? 'Descargar 2 boletos + cesión' : 'Descargar PDF'}</span>
                 </button>
 
                 {hasCredinet(boletoData) && (
@@ -889,7 +907,7 @@ const BoletoModalInner: React.FC<BoletoModalProps & { vehicle: Vehicle }> = ({
                       try {
                         setIsActionLoading(true);
                         setActionError(null);
-                        await uifPdfService.download(boletoData);
+                        await uifPdfService.download(titularDistintoOn ? { ...boletoData, cliente: boletoData.titularDistinto!.solicitante } : boletoData);
                       } catch (err: any) {
                         setActionError(err?.message || 'No se pudo generar la planilla UIF.');
                       } finally {
