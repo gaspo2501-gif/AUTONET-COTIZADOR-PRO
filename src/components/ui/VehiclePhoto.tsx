@@ -17,7 +17,20 @@ export const VehiclePhoto: React.FC<{ vehicle: Vehicle; className?: string; roun
   const show = Boolean(src) && !failed;
   return (
     <div className={`relative overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 ${rounded} ${className}`}>
-      {show ? (
+      {show && vehicle.origenFotos === 'peritaje' ? (
+        <>
+          {/* Las fotos del peritaje suelen ser verticales: se muestran enteras sobre un fondo desenfocado */}
+          <img src={src} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-60" />
+          <img
+            src={src}
+            alt={`${vehicle.marca} ${vehicle.modelo} ${vehicle.anio}`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="absolute inset-0 w-full h-full object-contain"
+          />
+        </>
+      ) : show ? (
         <img
           src={src}
           alt={`${vehicle.marca} ${vehicle.modelo} ${vehicle.anio}`}

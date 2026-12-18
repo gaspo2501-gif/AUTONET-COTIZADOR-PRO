@@ -1,5 +1,7 @@
 import React from 'react';
-import { ExternalLink, Link2, Unlink, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import { ExternalLink, Link2, Unlink, ChevronLeft, ChevronRight, Camera, Send } from 'lucide-react';
+import { PhotoSharePanel } from './PhotoSharePanel';
+import { fullSizePhoto, thumbPhoto } from '../../services/photoShare';
 import { Vehicle } from '../../types/stock';
 import { peritajeService, peritajeCandidates, peritajePhotoUrl, PeritajeRecord, NO_PERITAJE } from '../../services/peritajeService';
 import { normalizePatent } from '../../utils/vehicleIdentity';
@@ -13,6 +15,7 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
   const fotos = (vehicle.fotos && vehicle.fotos.length ? vehicle.fotos : vehicle.fotoPrincipal ? [vehicle.fotoPrincipal] : []).filter(Boolean);
   const [idx, setIdx] = React.useState(0);
   const [picking, setPicking] = React.useState(false);
+  const [sharing, setSharing] = React.useState(false);
   const [peritajes, setPeritajes] = React.useState<PeritajeRecord[]>(() => peritajeService.getAll());
   React.useEffect(() => peritajeService.subscribe(setPeritajes), []);
   React.useEffect(() => setIdx(0), [vehicle.patente, fotos.length]);
@@ -31,8 +34,16 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
     <section className="space-y-2">
       {fotos.length > 0 ? (
         <>
-          <div className="relative rounded-xl overflow-hidden bg-slate-100 aspect-[2/1]">
-            <img src={current} alt={`${vehicle.marca} ${vehicle.modelo}`} className="absolute inset-0 w-full h-full object-cover" />
+          <div className={`relative rounded-xl overflow-hidden bg-slate-100 ${fromPeritaje ? 'aspect-[4/3] sm:aspect-[16/10]' : 'aspect-[2/1]'}`}>
+            {fromPeritaje ? (
+              <>
+                {/* Foto vertical del peritaje: entera, sobre un fondo desenfocado de la misma foto */}
+                <img src={current} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-70" />
+                <img src={current} alt={`${vehicle.marca} ${vehicle.modelo}`} className="absolute inset-0 w-full h-full object-contain" />
+              </>
+            ) : (
+              <img src={current} alt={`${vehicle.marca} ${vehicle.modelo}`} className="absolute inset-0 w-full h-full object-cover" />
+            )}
             {fotos.length > 1 && (
               <>
                 <button type="button" onClick={() => setIdx((i) => (i - 1 + fotos.length) % fotos.length)} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full on-photo flex items-center justify-center shadow-sm" aria-label="Foto anterior">
@@ -52,7 +63,7 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {fotos.map((f, i) => (
                 <button key={f} type="button" onClick={() => setIdx(i)} className={`shrink-0 w-16 h-11 rounded-md overflow-hidden border-2 ${i === idx ? 'border-brand-600' : 'border-transparent opacity-80 hover:opacity-100'}`}>
-                  <img src={fromPeritaje ? f.replace(/\?w=\d+&h=\d+/, '?w=200&h=100') : f} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  <img src={thumbPhoto(f)} alt="" loading="lazy" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -80,9 +91,14 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
               : 'Fotos de la web de Autonet.'}
         </span>
         {current && (
-          <a href={current.replace(/\?w=\d+&h=\d+/, '?w=1600&h=1200')} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline">
+          <a href={fullSizePhoto(current)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline">
             Abrir foto <ExternalLink className="w-3 h-3" />
           </a>
+        )}
+        {fotos.length > 0 && (
+          <button type="button" id="fotos-whatsapp" onClick={() => setSharing((x) => !x)} className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline">
+            <Send className="w-3.5 h-3.5" /> Enviar fotos por WhatsApp
+          </button>
         )}
         {peritajes.length > 0 && !fotos.length && (
           <button type="button" onClick={() => setPicking((p) => !p)} className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline">
@@ -108,6 +124,8 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
         )}
       </div>
 
+      {sharing && fotos.length > 0 && <PhotoSharePanel key={vehicle.patente} vehicle={vehicle} fotos={fotos} onClose={() => setSharing(false)} />}
+
       {picking && (
         <div className="rounded-xl border border-slate-200 p-2 space-y-1">
           {candidates.length === 0 ? (
@@ -115,7 +133,7 @@ export const VehiclePhotosPanel: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) 
           ) : (
             candidates.map((p) => (
               <button key={p.id} type="button" onClick={() => link(p)} className="w-full flex items-center gap-3 p-1.5 rounded-lg hover:bg-slate-100 text-left">
-                <img src={peritajePhotoUrl(p.fotos[0], 200, 100)} alt="" loading="lazy" className="w-16 h-10 rounded object-cover bg-slate-100 shrink-0" />
+                <img src={peritajePhotoUrl(p.fotos[0], 300, 300)} alt="" loading="lazy" className="w-16 h-10 rounded object-cover bg-slate-100 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-semibold text-slate-900 truncate">
                     <span className="plate mr-1.5">{p.patente}</span>

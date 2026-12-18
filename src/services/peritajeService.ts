@@ -69,7 +69,8 @@ const links = new SyncedCollection<PeritajeLink>('peritajeLinks', 'autonet_perit
 
 const IMG_BASE = 'https://images.deconcesionarias.com.ar/';
 /** Dirección de una foto del peritaje (el servidor de imágenes del CRM la achica y la pasa a webp). */
-export const peritajePhotoUrl = (id: string, w = 1200, h = 600) => `${IMG_BASE}${id}?w=${w}&h=${h}&fm=webp`;
+/** Las fotos de peritaje suelen estar sacadas en vertical: se piden "encajadas" en un cuadrado para no recortarlas. */
+export const peritajePhotoUrl = (id: string, w = 1000, h = 1000) => `${IMG_BASE}${id}?w=${w}&h=${h}&fm=webp`;
 
 /** Vínculo especial: "esta unidad no tiene peritaje" (descarta una coincidencia aproximada equivocada). */
 export const NO_PERITAJE = '-';

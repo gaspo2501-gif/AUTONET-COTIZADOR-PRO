@@ -3,6 +3,7 @@ import { FileDown, Upload, ImageOff, Check } from 'lucide-react';
 import { Vehicle } from '../../types/stock';
 import { CommercialBudget } from '../../services/quoteService';
 import { boletoHistoryService } from '../../services/boletoHistoryService';
+import { fullSizePhoto, thumbPhoto, vehiclePhotos } from '../../services/photoShare';
 import { buildProformaPdf, photoToJpeg, proformaFileName, proformaValores, numeroEnLetras } from '../../services/proformaPdf';
 import { formatCurrency, formatKm } from '../../utils/formatters';
 import { normalizePatent } from '../../utils/vehicleIdentity';
@@ -52,26 +53,34 @@ export const ProformaPanel: React.FC<{ vehicle: Vehicle; budget?: CommercialBudg
   const [busy, setBusy] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
-  // Foto: la de la web o la del peritaje; si el navegador no la deja usar, se sube a mano
+  // Foto: se elige entre las que ya tiene la unidad (web o peritaje); si el navegador no deja usarla, se sube a mano
+  const fotosUnidad = React.useMemo(() => vehiclePhotos(v), [v.fotoPrincipal, v.fotos]);
+  const [fotoElegida, setFotoElegida] = React.useState<string>(() => fotosUnidad[0] || '');
   React.useEffect(() => {
-    const src = v.fotoPrincipal || v.fotos?.[0];
-    if (!src) {
-      setFotoState('falta');
+    if (!fotosUnidad.includes(fotoElegida)) setFotoElegida(fotosUnidad[0] || '');
+  }, [fotosUnidad]);
+  React.useEffect(() => {
+    if (!fotoElegida) {
+      if (!foto) setFotoState('falta');
       return;
     }
     let alive = true;
-    photoToJpeg(src).then((r) => {
+    setFotoState('cargando');
+    photoToJpeg(fullSizePhoto(fotoElegida)).then((r) => {
       if (!alive) return;
       if (r) {
         setFoto(r);
-        setFotoUrl(src);
+        setFotoUrl(fullSizePhoto(fotoElegida));
         setFotoState('ok');
-      } else setFotoState('falta');
+      } else {
+        setFoto(null);
+        setFotoState('falta');
+      }
     });
     return () => {
       alive = false;
     };
-  }, [v.fotoPrincipal, v.fotos]);
+  }, [fotoElegida]);
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -79,6 +88,7 @@ export const ProformaPanel: React.FC<{ vehicle: Vehicle; budget?: CommercialBudg
     if (!file) return;
     const r = await photoToJpeg(file);
     if (r) {
+      setFotoElegida('');
       setFoto(r);
       setFotoUrl(URL.createObjectURL(file));
       setFotoState('ok');
@@ -159,7 +169,7 @@ export const ProformaPanel: React.FC<{ vehicle: Vehicle; budget?: CommercialBudg
           <div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 aspect-[4/3] overflow-hidden flex items-center justify-center">
               {fotoState === 'ok' && fotoUrl ? (
-                <img src={fotoUrl} alt="" className="w-full h-full object-cover" />
+                <img src={fotoUrl} alt="" className="w-full h-full object-contain" />
               ) : (
                 <span className="text-[12px] text-slate-500 text-center px-3 flex flex-col items-center gap-1">
                   <ImageOff className="w-5 h-5" />
@@ -167,9 +177,28 @@ export const ProformaPanel: React.FC<{ vehicle: Vehicle; budget?: CommercialBudg
                 </span>
               )}
             </div>
+            {fotosUnidad.length > 1 && (
+              <div className="mt-2">
+                <span className="block text-[11.5px] font-semibold text-slate-600 mb-1">Elegí la foto ({fotosUnidad.length} disponibles)</span>
+                <div className="grid grid-cols-4 gap-1 max-h-36 overflow-y-auto pr-0.5">
+                  {fotosUnidad.map((u, i) => (
+                    <button
+                      key={u}
+                      type="button"
+                      id={`proforma-foto-${i}`}
+                      onClick={() => setFotoElegida(u)}
+                      aria-pressed={u === fotoElegida}
+                      className={`aspect-[4/3] rounded overflow-hidden border-2 ${u === fotoElegida ? 'border-brand-600' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                    >
+                      <img src={thumbPhoto(u)} alt={`Foto ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
             <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-secondary w-full mt-2 h-9">
-              <Upload className="w-4 h-4" /> {fotoState === 'ok' ? 'Cambiar foto' : 'Subir foto'}
+              <Upload className="w-4 h-4" /> {fotoState === 'ok' ? 'Subir otra foto' : 'Subir foto'}
             </button>
           </div>
         </div>

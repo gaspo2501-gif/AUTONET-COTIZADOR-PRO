@@ -104,6 +104,20 @@ const normTxt = (x: unknown) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+/** La lista de precios dice "VW" y la web "Volkswagen" (y parecidos): se comparan por un nombre común. */
+const BRAND_ALIASES: Record<string, string> = {
+  vw: 'volkswagen',
+  'volks wagen': 'volkswagen',
+  chevy: 'chevrolet',
+  mercedes: 'mercedes benz',
+  'mb': 'mercedes benz',
+  'great wall': 'great wall',
+};
+export const normBrand = (x: unknown) => {
+  const t = normTxt(x);
+  return BRAND_ALIASES[t] || t;
+};
+
 /**
  * Relaciona cada unidad de la web con una unidad del stock:
  * 1) por patente; 2) si la web no informa patente, por marca + modelo + año
@@ -128,16 +142,19 @@ export function matchWebCatalog(vehicles: Vehicle[], c: WebCatalog | null): { by
   const cands: Cand[] = [];
   for (const w of pending) {
     if (w.plate) continue; // tiene patente pero no está en el stock: es "solo web"
-    const wb = normTxt(w.brand);
+    const wb = normBrand(w.brand);
     const wm = normTxt(w.model);
     for (const v of vehicles) {
       const p = normalizePatent(v.patente);
       if (byPlate.has(p)) continue;
-      if (normTxt(v.marca) !== wb) continue;
+      if (normBrand(v.marca) !== wb) continue;
       const vm = normTxt(v.modelo);
-      if (!(vm === wm || vm.startsWith(`${wm} `) || wm.startsWith(`${vm} `) || vm.includes(wm) || wm.includes(vm))) continue;
+      // "C 3" = "C3", "Eco Sport" = "ECOSPORT", "Wr-V" = "WR-V": se comparan también sin espacios
+      const vmc = vm.replace(/ /g, '');
+      const wmc = wm.replace(/ /g, '');
+      if (!(vm === wm || vm.startsWith(`${wm} `) || wm.startsWith(`${vm} `) || vm.includes(wm) || wm.includes(vm) || (wmc.length >= 2 && (vmc === wmc || vmc.startsWith(wmc) || wmc.startsWith(vmc))))) continue;
       if (w.year && v.anio && Number(w.year) !== Number(v.anio)) continue;
-      let score = (vm === wm ? 10 : 5) + (v.estado === 'Disponible' || v.estado === 'Reservado' ? 15 : 0);
+      let score = (vm === wm || vmc === wmc ? 10 : 5) + (v.estado === 'Disponible' || v.estado === 'Reservado' ? 15 : 0);
       const vkm = typeof v.kilometraje === 'number' ? v.kilometraje : null;
       if (vkm !== null && typeof w.km === 'number' && w.km > 0) {
         const diff = Math.abs(vkm - w.km);
