@@ -78,3 +78,54 @@ export async function sharePhotos(files: File[], text: string): Promise<ShareRes
   }
   return 'descargado';
 }
+
+/** Celular o tablet: ahí se usa el menú "Compartir" del sistema. En la PC se trabaja con WhatsApp Web. */
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+/** Link para abrir el chat del cliente en WhatsApp Web con el mensaje ya escrito (sin teléfono, abre WhatsApp Web solo). */
+export function whatsappWebUrl(phone: string | undefined, text: string): string {
+  const digits = (phone || '').replace(/[^0-9]/g, '');
+  if (digits.length < 8) return 'https://web.whatsapp.com/';
+  const intl = digits.startsWith('54') ? digits : `549${digits.replace(/^0/, '')}`;
+  return `https://web.whatsapp.com/send?phone=${intl}&text=${encodeURIComponent(text)}`;
+}
+
+/** Copia UNA foto al portapapeles (como imagen) para pegarla con Ctrl+V en el chat de WhatsApp Web. */
+export async function copyPhotoToClipboard(url: string): Promise<boolean> {
+  const CI = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
+  if (!CI || !navigator.clipboard?.write) return false;
+  const png = (async () => {
+    const r = await photoToJpeg(fullSizePhoto(url));
+    if (!r) throw new Error('foto');
+    const bmp = await createImageBitmap(new Blob([r.bytes], { type: 'image/jpeg' }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext('2d')!.drawImage(bmp, 0, 0);
+    return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'));
+  })();
+  try {
+    await navigator.clipboard.write([new CI({ 'image/png': png })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Descarga las fotos (para arrastrarlas todas juntas desde la carpeta Descargas al chat). */
+export async function downloadFiles(files: File[]): Promise<void> {
+  for (const f of files) {
+    const url = URL.createObjectURL(f);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
