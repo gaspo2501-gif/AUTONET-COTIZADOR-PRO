@@ -25,7 +25,7 @@ import { BoletoRecord } from './services/boletoHistoryService';
 import { appEvents } from './services/appEvents';
 import { usePersistentState } from './hooks/usePersistentState';
 import { getBudgetAlerts } from './utils/budgetAlerts';
-import { webCatalogService, mergeWebCatalog, webOnlyVehicles } from './services/webCatalogService';
+import { webCatalogService, mergeWebCatalog, webOnlyVehicles, webLinkService } from './services/webCatalogService';
 import { waitingService, findWaitingMatches } from './services/waitingService';
 import { ClientsView } from './components/clientes/ClientsView';
 import { isAvailableVehicle } from './utils/stockSelectors';
@@ -105,6 +105,8 @@ export default function App() {
   }, []);
   // Fotos de peritaje (CRM): se usan cuando la unidad no tiene fotos en la web
   const [peritajes, setPeritajes] = useState(() => peritajeService.getAll());
+  const [webLinks, setWebLinks] = useState(() => webLinkService.getAll());
+  useEffect(() => webLinkService.subscribe(setWebLinks), []);
   const [peritajeLinks, setPeritajeLinks] = useState(() => peritajeService.getLinks());
   useEffect(() => peritajeService.subscribe(setPeritajes), []);
   useEffect(() => peritajeService.subscribeLinks(setPeritajeLinks), []);
@@ -117,10 +119,10 @@ export default function App() {
   const peritajeDays = useMemo(() => peritajeService.daysSinceImport(), [peritajes]);
   const peritajeReminder = peritajeDays === null || peritajeDays >= PERITAJE_REMINDER_DAYS;
   const vehicles = useMemo(
-    () => mergePeritajes(mergeWebCatalog(rawVehicles, webCatalog), peritajes, peritajeLinks),
-    [rawVehicles, webCatalog, peritajes, peritajeLinks]
+    () => mergePeritajes(mergeWebCatalog(rawVehicles, webCatalog, webLinks), peritajes, peritajeLinks),
+    [rawVehicles, webCatalog, webLinks, peritajes, peritajeLinks]
   );
-  const webOnly = useMemo(() => webOnlyVehicles(vehicles, webCatalog), [vehicles, webCatalog]);
+  const webOnly = useMemo(() => webOnlyVehicles(vehicles, webCatalog, webLinks), [vehicles, webCatalog, webLinks]);
   const waitingNews = useMemo(
     () => findWaitingMatches(waitingSearches, [...vehicles.filter(isAvailableVehicle), ...webOnly]).filter((m) => m.nueva),
     [waitingSearches, vehicles, webOnly]
@@ -129,6 +131,12 @@ export default function App() {
   const [filters, setFilters] = useState<StockFilters>(DEFAULT_FILTERS);
   // Ventana de unidad: Ficha → Cotización → Presupuesto → Boleto
   const [unit, setUnit] = useState<{ vehicle: Vehicle; step: UnitStep } | null>(null);
+  // La ficha abierta se actualiza sola (ej. al elegir las fotos de la web o vincular un peritaje)
+  const liveUnitVehicle = useMemo(() => {
+    if (!unit) return null;
+    const p = normalizePatent(unit.vehicle.patente);
+    return (p && vehicles.find((v) => normalizePatent(v.patente) === p)) || null;
+  }, [unit, vehicles]);
   const [unitBudget, setUnitBudget] = useState<CommercialBudget | null>(null);
   const [activeBudget, setActiveBudget] = useState<CommercialBudget | null>(null);
   const [soldModalVehicle, setSoldModalVehicle] = useState<Vehicle | null>(null);
@@ -541,7 +549,7 @@ export default function App() {
         {unit && (
           <UnitWorkspace
             key={normalizePatent(unit.vehicle.patente) || unit.vehicle.id}
-            vehicle={unit.vehicle}
+            vehicle={liveUnitVehicle || unit.vehicle}
             initialStep={unit.step}
             onClose={() => setUnit(null)}
             onBudgetChange={setUnitBudget}
